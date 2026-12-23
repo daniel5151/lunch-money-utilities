@@ -15,7 +15,10 @@ use crate::api::lunch_money::schema::TransactionId;
 use crate::style::*;
 
 /// Whether the given manual account is a loan.
-fn is_loan_account(manual_accounts: &[ManualAccount], account_id: ManualAccountId) -> bool {
+pub(crate) fn is_loan_account(
+    manual_accounts: &[ManualAccount],
+    account_id: ManualAccountId,
+) -> bool {
     manual_accounts
         .iter()
         .any(|acc| acc.id == account_id && acc.account_type == AccountType::Loan)

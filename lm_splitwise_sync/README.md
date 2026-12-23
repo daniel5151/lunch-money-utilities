@@ -86,7 +86,28 @@ Sync Splitwise transactions (and global outstanding balances) into Lunch Money m
   lm-utils splitwise-sync sync balances --dry-run
   ```
 
-### 3. Queries (`query`)
+### 3. CSV Import (`import`)
+Imports the CSV which Splitwise exports for a group, without any Splitwise API access.
+
+- **`import <EXPORT_FILES>...`**: One or more files named like `<group-slug>_<YYYY-MM-DD>_export.csv`.
+  - `--group-name <NAME>`: Name to use in the payee (single file only). Defaults to the slug, e.g. `upstate-2026` becomes `Splitwise - Upstate 2026`.
+  - `--tag <TAG>`, `--force-category <CATEGORY>`, `--no-loan-tag`: As for `sync group`.
+  - `--prune`: Delete rows from earlier CSV imports of the group which are no longer in the export (by default they are only reported).
+  ```bash
+  lm-utils --dry-run splitwise-sync import upstate-2026_2026-12-18_export.csv
+  ```
+
+Requires `csv_name` in the config. Each file's rows must add up to its `Total balance` rows, or nothing is imported.
+
+Re-importing a newer export is safe. Exports have no expense IDs, so rows are matched against the metadata of existing transactions, never against the payee, notes, date, or amount, which you can edit freely:
+
+- Rows from an earlier CSV import match on group, date, cost, currency and description. If only your share changed, the amount is updated.
+- Rows previously synced through the API match on cost, currency, date (within a day), description and share (payments ignore the description). They are never modified.
+- An expense whose date, cost or description changed in Splitwise is inserted as new, leaving the old row to `--prune`.
+
+A warning is printed if a new payment's bank transaction is not in your `Payment` category, as it would be counted twice.
+
+### 4. Queries (`query`)
 - **`query splitwise window <WINDOW>`**: Query Splitwise expenses in a time window.
   - `--from <YYYY-MM-DD>`: Offset date.
   - `--no-groups`: Only show non-group transactions.
@@ -138,6 +159,9 @@ api_key = "Zg8TzP..."
 
 # Your Splitwise user ID
 user_id = 14417235
+
+# (Optional) Your name exactly as it appears in CSV export headers (required by `import`)
+csv_name = "Jane Doe"
 
 # (Optional) Override Splitwise API base URL (default: https://secure.splitwise.com/api/v3.0)
 # api_url = "http://127.0.0.1:8080/api/v3.0"

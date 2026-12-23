@@ -128,6 +128,8 @@ pub(crate) async fn run_init(
     .trim()
     .to_string();
 
+    let csv_name = toml::Value::String(splitwise_user_name.clone()).to_string();
+
     println! {};
     println! { "  {STYLE_DIM}Fetching Splitwise categories for seeding config...{STYLE_DIM:#}" };
     let sw_categories = sw_client.fetch_categories().await?;
@@ -231,6 +233,10 @@ api_key = "{splitwise_api_key}"
 
 # Your Splitwise user ID
 user_id = {splitwise_user_id} # {splitwise_user_name}
+
+# Your name exactly as it appears in the header of Splitwise CSV exports
+#  (used by `lm-utils splitwise-sync import`)
+csv_name = {csv_name}
 
 # (Optional) Array of Splitwise group IDs or names to ignore
 #  HINT: use `lm-utils splitwise-sync query splitwise groups` to list your groups and their IDs

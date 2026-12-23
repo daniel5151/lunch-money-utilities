@@ -71,6 +71,8 @@ pub struct SplitwiseConfig {
     #[serde(default)]
     pub ignored_groups: Vec<IgnoredGroup>,
     pub api_url: Option<String>,
+    /// The user's name exactly as it appears in the header of CSV exports.
+    pub csv_name: Option<String>,
 }
 
 impl SplitwiseConfig {

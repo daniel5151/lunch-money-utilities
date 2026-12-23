@@ -8,7 +8,6 @@ use crate::api::lunch_money::schema::TransactionId;
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(tag = "kind", rename_all = "lowercase")]
-#[expect(clippy::large_enum_variant)]
 pub enum LunchMoneyTxMetadata {
     Import {
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -26,6 +25,21 @@ pub enum LunchMoneyTxMetadata {
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         orphaned_transaction_ids: Vec<TransactionId>,
         splitwise_id: u64,
+    },
+    /// A row imported from a Splitwise group CSV export. CSV exports carry no
+    /// expense ID, so these fields are what re-imports are matched against.
+    Csv {
+        /// Group slug, taken from the export's filename.
+        group: String,
+        date: jiff::civil::Date,
+        description: String,
+        category: String,
+        payment: bool,
+        #[serde(with = "rust_decimal::serde::str")]
+        cost: Decimal,
+        currency: Currency,
+        #[serde(with = "rust_decimal::serde::str")]
+        net_balance: Decimal,
     },
 }
 

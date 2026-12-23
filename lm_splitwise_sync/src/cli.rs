@@ -23,6 +23,35 @@ pub enum Commands {
     Query(QueryArgs),
     /// Migrate previously imported transactions in Lunch Money
     Migrate(MigrateArgs),
+    /// Import Splitwise group CSV exports into Lunch Money (no Splitwise API access needed)
+    Import(ImportArgs),
+}
+
+#[derive(Parser, Debug)]
+pub struct ImportArgs {
+    /// Splitwise group CSV export(s), named like `<group>_<date>_export.csv`
+    #[arg(required = true, num_args = 1.., value_hint = clap::ValueHint::FilePath)]
+    pub export_files: Vec<std::path::PathBuf>,
+
+    /// Group name to use in the payee (only valid with a single file)
+    #[arg(long)]
+    pub group_name: Option<String>,
+
+    /// Optional tag to associate with imported transactions in Lunch Money
+    #[arg(long)]
+    pub tag: Option<String>,
+
+    /// Force all transactions to get mapped to this Lunch Money category (ID or name)
+    #[arg(long)]
+    pub force_category: Option<String>,
+
+    /// Skip the configured loan_tag in config toml
+    #[arg(long)]
+    pub no_loan_tag: bool,
+
+    /// Delete rows from earlier CSV imports of the same group that are no longer in the export
+    #[arg(long)]
+    pub prune: bool,
 }
 
 #[derive(Args, Debug)]

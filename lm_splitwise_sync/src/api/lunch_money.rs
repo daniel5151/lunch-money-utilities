@@ -71,6 +71,22 @@ impl Client {
             .transactions)
     }
 
+    /// Fetch every transaction in a date range across all accounts, including
+    /// transaction group children.
+    pub async fn fetch_all_transactions(
+        &self,
+        start_date: jiff::civil::Date,
+        end_date: jiff::civil::Date,
+    ) -> anyhow::Result<Vec<schema::Transaction>> {
+        let query = lunch_money::transactions::query_params::TransactionQuery::builder()
+            .start_date(start_date.to_string())
+            .end_date(end_date.to_string())
+            .limit(1000)
+            .include_group_children(true)
+            .build();
+        Ok(self.0.fetch_transactions(&query, true).await?.transactions)
+    }
+
     pub async fn fetch_transaction_by_id(
         &self,
         id: TransactionId,

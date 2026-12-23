@@ -10,6 +10,7 @@ pub use diff::DiffTransactionsArgs;
 pub use diff::diff_transactions;
 pub use execute::ApplySyncPlanArgs;
 pub use execute::apply_sync_plan;
+pub(crate) use execute::is_loan_account;
 pub use report::PrintAndLogSyncPlanArgs;
 pub use report::print_and_log_sync_plan;
 use rust_decimal::Decimal;
@@ -438,8 +439,17 @@ impl<'a> SyncOrchestrator<'a> {
 
         let mut lm_map: HashMap<ExternalId, Transaction> = lm_transactions
             .iter()
-            .cloned()
-            .filter_map(|t| t.external_id.clone().map(|ext_id| (ext_id, t)))
+            // Rows from `import` are managed by that command alone; the payee
+            // based cleanup below must never delete them.
+            .filter(|t| {
+                !matches!(
+                    t.custom_metadata,
+                    Some(MaybeLunchMoneyTxMetadata::Expected(
+                        LunchMoneyTxMetadata::Csv { .. }
+                    ))
+                )
+            })
+            .filter_map(|t| t.external_id.clone().map(|ext_id| (ext_id, t.clone())))
             .collect();
 
         let ignored_groups_exclude = match &opts.mode {
@@ -687,7 +697,7 @@ pub(crate) async fn run_sync_person(
         .await
 }
 
-fn verify_target_accounts(
+pub(crate) fn verify_target_accounts(
     target_accounts: &HashMap<crate::api::Currency, ManualAccountId>,
     manual_accounts: &[ManualAccount],
 ) -> anyhow::Result<()> {
@@ -728,15 +738,15 @@ async fn fetch_splitwise_categories(
     Ok(sw_category_id_to_path)
 }
 
-struct FetchLunchMoneyTransactionsArgs<'a> {
-    lm_client: &'a crate::api::lunch_money::Client,
-    target_accounts: &'a HashMap<crate::api::Currency, ManualAccountId>,
-    manual_accounts: &'a [ManualAccount],
-    start_date_str: &'a str,
-    end_date_str: &'a str,
+pub(crate) struct FetchLunchMoneyTransactionsArgs<'a> {
+    pub lm_client: &'a crate::api::lunch_money::Client,
+    pub target_accounts: &'a HashMap<crate::api::Currency, ManualAccountId>,
+    pub manual_accounts: &'a [ManualAccount],
+    pub start_date_str: &'a str,
+    pub end_date_str: &'a str,
 }
 
-async fn fetch_lunch_money_transactions(
+pub(crate) async fn fetch_lunch_money_transactions(
     args: FetchLunchMoneyTransactionsArgs<'_>,
 ) -> anyhow::Result<Vec<Transaction>> {
     let FetchLunchMoneyTransactionsArgs {
@@ -785,7 +795,7 @@ pub(crate) struct ResolvedCategories {
     pub lm_category_names: HashMap<CategoryId, String>,
 }
 
-async fn resolve_categories(
+pub(crate) async fn resolve_categories(
     lm_client: &crate::api::lunch_money::Client,
     config: &crate::config::Config,
 ) -> anyhow::Result<ResolvedCategories> {
@@ -845,7 +855,7 @@ async fn resolve_categories(
     })
 }
 
-async fn resolve_force_category(
+pub(crate) async fn resolve_force_category(
     lm_client: &crate::api::lunch_money::Client,
     force_category_str: &str,
     lm_category_names: &mut HashMap<CategoryId, String>,
@@ -902,7 +912,7 @@ pub(crate) struct PlannedTags {
     pub tags_to_create: Vec<String>,
 }
 
-async fn plan_tags(
+pub(crate) async fn plan_tags(
     lm_client: &crate::api::lunch_money::Client,
     dry_run: bool,
     tag_name: Option<&str>,

@@ -80,6 +80,9 @@ impl Tool for SplitwiseTool {
 
                 match cmd {
                     cli::Commands::Init(_) => unreachable!(),
+                    cli::Commands::Import(args) => {
+                        commands::import::run_import(&ctx, args).await?;
+                    }
                     cli::Commands::Sync(sync_args) => match sync_args.command {
                         cli::SyncSubcommands::Window(args) => {
                             commands::sync::run_sync_window(&ctx, args).await?;
